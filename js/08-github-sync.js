@@ -58,10 +58,10 @@ function showGithubError(msg) {
     el.classList.remove('hidden');
 }
 
-// --- Envoi / Lecture sur le dépôt gourbi-solido/etudes (https://gourbi-solido.github.io/etudes/) ---
-const GH_REPO = 'gourbi-solido/etudes';
+// --- Envoi / Lecture sur le dépôt gourbi-solido/gourbedit60 (https://gourbi-solido.github.io/gourbedit60/) ---
+const GH_REPO = 'gourbi-solido/gourbedit60';
 const GH_BRANCH = 'main';
-const GH_PAGES_BASE = 'https://gourbi-solido.github.io/etudes/';
+const GH_PAGES_BASE = 'https://gourbi-solido.github.io/gourbedit60/';
 const ghHeaders = (token) => ({ 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + token });
 
 function utf8ToBase64(str) {
@@ -71,7 +71,7 @@ function utf8ToBase64(str) {
     return btoa(bin);
 }
 
-// Interroge GitHub pour dire précisément ce que le jeton peut faire sur le dépôt etudes
+// Interroge GitHub pour dire précisément ce que le jeton peut faire sur le dépôt gourbedit60
 async function diagnoseGithubToken(token) {
     let r;
     try {
@@ -81,12 +81,12 @@ async function diagnoseGithubToken(token) {
     }
     const scopes = r.headers.get('x-oauth-scopes');
     if (r.status === 401) return { ok: false, msg: 'Jeton invalide, expiré ou révoqué (401).' };
-    if (r.status === 404) return { ok: false, msg: 'Ce jeton ne voit pas le dépôt ' + GH_REPO + '. Causes fréquentes : « Resource owner » ≠ gourbi-solido, dépôt etudes non sélectionné dans « Repository access », ou jeton en attente d\'approbation par l\'organisation.' };
+    if (r.status === 404) return { ok: false, msg: 'Ce jeton ne voit pas le dépôt ' + GH_REPO + '. Causes fréquentes : « Resource owner » ≠ gourbi-solido, dépôt gourbedit60 non sélectionné dans « Repository access », ou jeton en attente d\'approbation par l\'organisation.' };
     if (!r.ok) return { ok: false, msg: 'Réponse inattendue de GitHub (HTTP ' + r.status + ').' };
     const j = await r.json();
     const canPush = !!(j.permissions && (j.permissions.push || j.permissions.admin));
     if (canPush) return { ok: true, msg: 'Jeton valide : il peut écrire dans ' + GH_REPO + (scopes ? ' (scopes : ' + scopes + ')' : '') + '.' };
-    return { ok: false, msg: 'Le jeton voit le dépôt etudes mais en lecture seule. Ajoutez la permission « Contenu » (Contents) : lecture et écriture' + (scopes ? ' — scopes actuels : ' + scopes : '') + '.' };
+    return { ok: false, msg: 'Le jeton voit le dépôt gourbedit60 mais en lecture seule. Ajoutez la permission « Contenu » (Contents) : lecture et écriture' + (scopes ? ' — scopes actuels : ' + scopes : '') + '.' };
 }
 
 async function testGithubToken() {
@@ -209,7 +209,7 @@ async function confirmGithubSave() {
 }
 
 // =========================================================================
-// 5b. OUVERTURE DEPUIS GITHUB (https://gourbi-solido.github.io/etudes/)
+// 5b. OUVERTURE DEPUIS GITHUB (https://gourbi-solido.github.io/gourbedit60/)
 // =========================================================================
 let ghOpenFilesCache = [];
 
@@ -233,7 +233,7 @@ function parseGithubOpenTarget(rawInput) {
             try {
                 const u = new URL(val);
                 val = u.pathname.replace(/^\/+/, '');
-                if (val.toLowerCase().startsWith('etudes/')) val = val.slice('etudes/'.length);
+                if (val.toLowerCase().startsWith('gourbedit60/')) val = val.slice('gourbedit60/'.length);
             } catch (e) {
                 return { ok: false, reason: 'URL GitHub invalide.' };
             }
@@ -400,7 +400,7 @@ async function refreshGithubFilesList(forceFetch) {
         console.warn('API GitHub indisponible pour le listing, repli sur GitHub Pages', e);
     }
 
-    // Repli : tenter de lister les liens .html depuis https://gourbi-solido.github.io/etudes/
+    // Repli : tenter de lister les liens .html depuis https://gourbi-solido.github.io/gourbedit60/
     try {
         const rPages = await fetch(GH_PAGES_BASE, { cache: 'no-store' });
         if (rPages.ok) {
@@ -410,7 +410,7 @@ async function refreshGithubFilesList(forceFetch) {
             const re = /href\s*=\s*["']([^"'#?]+\.html?)["']/gi;
             let m;
             while ((m = re.exec(indexHtml)) !== null) {
-                const rawHref = m[1].replace(/^\.\//, '').replace(/^\/etudes\//i, '').replace(/^\/+/, '');
+                const rawHref = m[1].replace(/^\.\//, '').replace(/^\/gourbedit60\//i, '').replace(/^\/+/, '');
                 if (!rawHref || /^https?:/i.test(rawHref) || seen.has(rawHref.toLowerCase())) continue;
                 const decodedHref = decodeURIComponent(rawHref);
                 if (isHiddenGithubListFile(decodedHref)) continue;
@@ -457,7 +457,7 @@ async function confirmGithubOpen() {
         let htmlText = '';
         let lastStatus = 0;
 
-        // 1) Lecture directe via https://gourbi-solido.github.io/etudes/<fichier>
+        // 1) Lecture directe via https://gourbi-solido.github.io/gourbedit60/<fichier>
         try {
             const rPages = await fetch(target.pagesUrl, { cache: 'no-store' });
             lastStatus = rPages.status;
