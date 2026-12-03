@@ -515,12 +515,16 @@ async function confirmGithubOpen() {
             if (!ok) return;
         }
 
-        closeGithubOpenModal();
-        try {
-            loadHTMLTextIntoEditor(htmlText, target.filename, null, 'GitHub');
-        } catch (loadErr) {
+         closeGithubOpenModal();
+         try {
+           loadHTMLTextIntoEditor(htmlText, target.filename, null, 'GitHub');
+           await loadHTMLTextIntoEditor(htmlText, target.filename, null, 'GitHub');
+         } catch (loadErr) {
             console.error(loadErr);
-            showToast('Erreur lors du chargement de la fiche : ' + (loadErr && loadErr.message ? loadErr.message : loadErr), 9000);
+               showToast('Erreur lors du chargement de la fiche : ' + (loadErr && loadErr.message ? loadErr.message : loadErr), 9000);
+               document.getElementById('modal-github-open')?.classList.remove('hidden');
+           showGithubOpenError('Erreur lors du chargement : ' + (loadErr && loadErr.message ? loadErr.message : loadErr));
+
         }
     } catch (err) {
         console.error(err);
