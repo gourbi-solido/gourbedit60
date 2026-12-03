@@ -48,7 +48,7 @@
                     </span>
                     <span class="min-w-0">
                         <span class="block leading-tight">Ouvrir un fichier GitHub</span>
-                        <span class="block text-[11px] font-normal text-stone-400 truncate">https://gourbi-solido.github.io/etudes/</span>
+                        <span class="block text-[11px] font-normal text-stone-400 truncate">gourbi-solido/gouredit60/</span>
                     </span>
                 </button>
 
@@ -77,7 +77,7 @@
                     </span>
                     <span class="min-w-0">
                         <span class="block leading-tight">Sauver sur GitHub</span>
-                        <span class="block text-[11px] font-normal text-stone-400">Dépôt gourbi-solido/etudes</span>
+                        <span class="block text-[11px] font-normal text-stone-400">Dépôt gourbi-solido/gourbedit60</span>
                     </span>
                 </button>
             </div>
@@ -453,12 +453,12 @@
                         <input type="password" id="modal-github-token" autocomplete="off" placeholder="github_pat_… ou ghp_…" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                         <button type="button" onclick="testGithubToken()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-stone-300 text-stone-700 hover:bg-stone-100 transition whitespace-nowrap">Tester le jeton</button>
                     </div>
-                    <p class="text-xs text-stone-500 mt-1">Jeton fine-grained limité au dépôt <code>etudes</code> (permission « Contenu » : lecture et écriture). Il est mémorisé uniquement dans ce navigateur, <strong>pour cette adresse</strong> : le fichier ouvert en local et la version en ligne ne partagent pas leur jeton.</p>
+                    <p class="text-xs text-stone-500 mt-1">Jeton fine-grained limité au dépôt <code>gourbedit60</code> (permission « Contenu » : lecture et écriture). Il est mémorisé uniquement dans ce navigateur, <strong>pour cette adresse</strong> : le fichier ouvert en local et la version en ligne ne partagent pas leur jeton.</p>
                 </div>
                 <p id="modal-github-token-known" class="hidden text-xs text-stone-500">🔑 Jeton mémorisé dans ce navigateur. <button type="button" onclick="resetGithubToken()" class="underline text-amber-700 hover:text-amber-600">Changer de jeton</button></p>
                 <p id="modal-github-info" class="hidden text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></p>
                 <p id="modal-github-error" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
-                <p class="text-xs text-stone-500 italic">Le fichier est enregistré directement dans le dépôt <code>gourbi-solido/etudes</code> (branche <code>main</code>). Si un fichier du même nom existe, il est mis à jour.</p>
+                <p class="text-xs text-stone-500 italic">Le fichier est enregistré directement dans le dépôt <code>gourbi-solido/gourbedit60</code> (branche <code>main</code>). Si un fichier du même nom existe, il est mis à jour.</p>
             </div>
             <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex justify-end gap-2">
                 <button onclick="closeGithubModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200 transition">Annuler</button>
@@ -469,7 +469,7 @@
         </div>
     </div>
 
-    <!-- MODALE D'OUVERTURE DE FICHIER GITHUB (https://gourbi-solido.github.io/etudes/) -->
+    <!-- MODALE D'OUVERTURE DE FICHIER GITHUB (https://gourbi-solido.github.io/gourbedit60/) -->
     <div id="modal-github-open" class="hidden fixed inset-0 bg-stone-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden animate-slide-up border border-stone-200">
             <div class="bg-stone-50 px-6 py-4 border-b border-stone-200 flex items-center justify-between gap-3">
@@ -483,9 +483,9 @@
                 <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs">
                     <div class="min-w-0">
                         <span class="text-stone-500">Chemin : </span>
-                        <span class="font-mono text-stone-700 break-all">https://gourbi-solido.github.io/etudes/</span>
+                        <span class="font-mono text-stone-700 break-all">https://gourbi-solido.github.io/gourbedit60/</span>
                     </div>
-                    <a href="https://gourbi-solido.github.io/etudes/" target="_blank" rel="noopener noreferrer" class="shrink-0 font-semibold text-amber-700 hover:text-amber-600 underline whitespace-nowrap">Voir en ligne ↗</a>
+                    <a href="https://gourbi-solido.github.io/gourbedit60/" target="_blank" rel="noopener noreferrer" class="shrink-0 font-semibold text-amber-700 hover:text-amber-600 underline whitespace-nowrap">Voir en ligne ↗</a>
                 </div>
                 <div>
                     <label for="modal-github-open-filename" class="block text-xs font-semibold text-stone-600 uppercase mb-1">Nom ou URL du fichier .html</label>
