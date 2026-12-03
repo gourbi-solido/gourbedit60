@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Éditeur Visuel — Fiches Études Solido</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/editor.css">
+</head>
+<body class="bg-stone-100 text-stone-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- FILIGRANE (image de fond, masqué en Aperçu Réel) -->
+    <!-- FILIGRANE (image de fond, masqué en Aperçu Réel) -->
+    <div id="watermark" aria-hidden="true" class="fixed inset-0 z-20 pointer-events-none"
+         style="background: url('assets/watermark.webp') center / min(62vmin, 520px) no-repeat; opacity: 0.035;"></div>
+    <!-- BANDEAU DISCRET SUPÉRIEUR (FICHIER + ÉDITION / APERÇU CÔTE À CÔTE) -->
+    <div id="top-utility-bar" class="bg-stone-950 text-stone-200 border-b border-stone-800 px-4 py-1.5 flex items-center justify-start gap-2.5 relative z-40 shrink-0">
+        <!-- MENU DÉROULANT FICHIER (À GAUCHE) -->
+        <div class="relative flex items-center" id="file-menu-container">
+            <input type="file" id="file-input" accept=".html,.htm" class="hidden" onchange="handleFileUpload(event)">
+            <button id="btn-file-menu" type="button" onclick="toggleFileMenu(event)" aria-haspopup="true" aria-expanded="false" class="bg-stone-800/90 hover:bg-stone-700 text-stone-100 border border-stone-700/80 px-3 py-1 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
+                <span>Fichier</span>
+                <svg id="file-menu-chevron" class="w-3.5 h-3.5 text-stone-400 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+
+            <div id="file-menu-dropdown" role="menu" aria-labelledby="btn-file-menu" class="hidden absolute left-0 top-full mt-1.5 w-72 bg-white text-stone-800 rounded-2xl shadow-2xl border border-stone-200 py-1.5 z-50 animate-slide-up">
+                <button type="button" role="menuitem" onclick="closeFileMenu(); startNewSheet();" class="w-full text-left px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-amber-50 hover:text-amber-900 transition flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    </span>
+                    <span>Nouvelle fiche</span>
+                </button>
+
+                <div class="my-1 border-t border-stone-100"></div>
+
+                <button type="button" role="menuitem" onclick="openLocalHtmlFromMenu(event)" class="w-full text-left px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 transition flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-stone-100 text-amber-600 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    </span>
+                    <span>Ouvrir un .html</span>
+                </button>
+
+                <button type="button" role="menuitem" onclick="closeFileMenu(); openGithubOpenModal();" class="w-full text-left px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 transition flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-stone-900 text-white flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path></svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block leading-tight">Ouvrir un fichier GitHub</span>
+                        <span class="block text-[11px] font-normal text-stone-400 truncate">https://gourbi-solido.github.io/etudes/</span>
+                    </span>
+                </button>
+
+                <div class="my-1 border-t border-stone-100"></div>
+
+                <button id="btn-save-direct" type="button" role="menuitem" onclick="closeFileMenu(); saveToFile();" title="Enregistrer dans le fichier d'origine (Ctrl+S)" class="w-full text-left px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-emerald-50 hover:text-emerald-900 transition flex items-center justify-between gap-2">
+                    <span class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        </span>
+                        <span>Enregistrer</span>
+                    </span>
+                    <span class="text-[11px] text-stone-400 font-normal">Ctrl+S</span>
+                </button>
+
+                <button type="button" role="menuitem" onclick="closeFileMenu(); exportHTML();" class="w-full text-left px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-emerald-50 hover:text-emerald-900 transition flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    </span>
+                    <span id="export-btn-label">Télécharger</span>
+                </button>
+
+                <button type="button" role="menuitem" onclick="closeFileMenu(); openGithubModal();" class="w-full text-left px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 transition flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-stone-100 text-stone-800 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path></svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block leading-tight">Sauver sur GitHub</span>
+                        <span class="block text-[11px] font-normal text-stone-400">Dépôt gourbi-solido/etudes</span>
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <!-- BOUTONS DE MODE (ÉDITION / APERÇU, JUSTE À DROITE DE FICHIER) -->
+        <div class="flex bg-stone-900 p-0.5 rounded-lg border border-stone-800">
+            <button id="btn-mode-edit" onclick="switchMode('edit')" class="px-3 py-1 rounded-md text-xs font-medium bg-amber-600 text-white shadow transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                Édition
+            </button>
+            <button id="btn-mode-preview" onclick="switchMode('preview')" class="px-3 py-1 rounded-md text-xs font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                Aperçu
+            </button>
+        </div>
+    </div>
+
+    <!-- BANNIÈRE CENTRÉE + NOM ÉDITEUR À DROITE -->
+    <header class="bg-stone-900 text-stone-100 px-4 py-2.5 shadow-md flex flex-col sm:grid sm:grid-cols-[1fr_auto_1fr] items-center gap-2 relative z-30 shrink-0">
+        <div class="hidden sm:block" aria-hidden="true"></div>
+        <div class="text-center">
+            <h1 class="font-semibold text-base sm:text-lg leading-tight text-amber-50">Éditeur Visuel de Fiches d'Étude</h1>
+            <p class="text-xs text-stone-400" id="current-filename">Fichier : aucun fichier chargé</p>
+        </div>
+        <div class="sm:justify-self-end text-right">
+            <span id="editor-file-label" class="text-xs font-mono font-semibold text-amber-300/90 tracking-wide whitespace-nowrap">gourbedit_V059.1.6</span>
+        </div>
+    </header>
+
+    <!-- CONTENEUR PRINCIPAL -->
+    <div class="flex-1 flex overflow-hidden relative" id="drop-zone">
+
+        <!-- OVERLAY GLISSER-DÉPOSER -->
+        <div id="drag-overlay" class="hidden absolute inset-0 bg-amber-900/85 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white border-4 border-dashed border-amber-300 m-4 rounded-3xl pointer-events-none">
+            <svg class="w-16 h-16 text-amber-300 mb-3 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+            <p class="text-2xl font-bold">Déposez votre fichier .html Solido ici</p>
+            <p class="text-amber-200 mt-1">L'éditeur chargera automatiquement toutes les données et photos</p>
+        </div>
+
+        <!-- NOUVEAU : ÉCRAN D'ACCUEIL PLEIN ÉCRAN -->
+        <div id="view-start" class="flex-1 flex flex-col items-center justify-center bg-[#f7f4ee] p-6 text-center">
+            <div class="w-24 h-24 mb-6 rounded-3xl bg-amber-600 text-white flex items-center justify-center shadow-lg">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            </div>
+            <h2 class="text-3xl font-bold text-stone-800 mb-3">Bienvenue dans l'Éditeur Solido</h2>
+            <p class="text-stone-500 max-w-md text-lg">
+                Pour commencer, glissez et déposez un fichier <code class="bg-stone-200 px-1.5 py-0.5 rounded text-sm">.html</code> existant n'importe où sur cette page. 
+                <br>Ou utilisez le menu <strong>Fichier</strong> en haut à gauche (<strong>Nouvelle fiche</strong>, <strong>Ouvrir un .html</strong>, <strong>Ouvrir un fichier GitHub</strong>…).
+            </p>
+        </div>
+
+        <!-- VUE 1 : ÉDITEUR GRAPHIQUE (Caché au démarrage) -->
+        <div id="view-edit" class="hidden flex-1 flex flex-col md:flex-row overflow-hidden">
+            
+            <!-- MENU LATÉRAL DE NAVIGATION RAPIDE -->
+            <aside id="editor-sidebar" class="w-full md:w-64 bg-stone-50 border-b md:border-b-0 md:border-r border-stone-200 flex md:flex-col shrink-0 overflow-x-auto no-scrollbar">
+                <div class="p-3 md:p-4 flex md:flex-col gap-1.5 w-full">
+                    <div class="flex items-center justify-between md:mb-2 md:px-1 shrink-0">
+                        <p class="nav-label hidden md:block text-xs font-bold uppercase tracking-wider text-stone-400 px-1">Rubriques de la fiche</p>
+                        <button id="btn-sidebar-toggle" type="button" onclick="toggleSidebar()" title="Réduire le menu des rubriques" class="w-8 h-8 rounded-lg bg-stone-200 hover:bg-amber-200 text-stone-700 font-bold text-base leading-none flex items-center justify-center transition shrink-0">«</button>
+                    </div>
+                    
+                    <button onclick="scrollToSection('sec-header')" title="En-tête & Intro" class="nav-pill text-left px-3 py-2.5 rounded-xl text-sm font-medium text-stone-700 hover:bg-amber-100/70 hover:text-amber-900 transition flex items-center gap-2.5 whitespace-nowrap">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">1</span>
+                        <span class="nav-label">En-tête & Intro</span>
+                    </button>
+
+                    <button onclick="scrollToSection('sec-table')" title="Tableau Récapitulatif" class="nav-pill text-left px-3 py-2.5 rounded-xl text-sm font-medium text-stone-700 hover:bg-amber-100/70 hover:text-amber-900 transition flex items-center gap-2.5 whitespace-nowrap">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">2</span>
+                        <span class="nav-label">Tableau Récapitulatif</span>
+                    </button>
+
+                    <button onclick="scrollToSection('sec-chrono')" title="Section(s) & Galerie(s)" class="nav-pill text-left px-3 py-2.5 rounded-xl text-sm font-medium text-stone-700 hover:bg-amber-100/70 hover:text-amber-900 transition flex items-center gap-2.5 whitespace-nowrap">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">3</span>
+                        <span class="nav-label">Section(s) & Galerie(s)</span>
+                    </button>
+
+                    <button onclick="scrollToSection('sec-footer')" title="Bas de page & Forum" class="nav-pill text-left px-3 py-2.5 rounded-xl text-sm font-medium text-stone-700 hover:bg-amber-100/70 hover:text-amber-900 transition flex items-center gap-2.5 whitespace-nowrap">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">4</span>
+                        <span class="nav-label">Bas de page & Forum</span>
+                    </button>
+
+                    <div class="sidebar-extra hidden md:block mt-6 pt-4 border-t border-stone-200 px-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">Section(s)</p>
+                        <div id="sidebar-chrono-links" class="space-y-1 text-xs">
+                            <!-- Généré dynamiquement -->
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- ZONE DE FORMULAIRES DÉFILANTE -->
+            <main id="editor-scroll-area" class="flex-1 overflow-y-auto pl-10 pr-4 py-4 sm:pl-11 sm:pr-6 sm:py-6 lg:pl-12 lg:pr-8 lg:py-8 space-y-8 bg-[#f7f4ee]">
+                <div class="w-full space-y-8 pb-20" id="editor-content">
+
+                    <!-- SECTION 1 : EN-TÊTE & INTRODUCTION -->
+                    <section id="sec-header" class="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
+                        <div class="bg-stone-50 px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+                            <h2 class="font-bold text-stone-800 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
+                                1. Titre, Sous-titre & Introduction
+                            </h2>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Titre de l'onglet navigateur</label>
+                                    <input type="text" id="inp-doc-title" placeholder="Ex: Étude Réf. 46 Rolls Royce Phantom III" oninput="state.docTitle = this.value" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Sous-titre (bandeau beige)</label>
+                                    <input type="text" id="inp-subhead" placeholder="Ex: Étude chronologique des conditionnements" oninput="state.subhead = this.value" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Titre Principal de l'étude (H1)</label>
+                                <input type="text" id="inp-h1" placeholder="Ex: Étude Réf. 46 Rolls Royce Phantom III cabriolet fermé" oninput="state.h1 = this.value" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-base font-semibold text-stone-900">
+                            </div>
+
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <label class="block text-xs font-semibold text-stone-600 uppercase">Paragraphes d'introduction</label>
+                                    <div class="flex gap-2">
+                                        <button type="button" onclick="addIntroParagraph(true)" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-medium px-3 py-1.5 rounded-lg transition">
+                                            + Insérer Source B. AZEMA
+                                        </button>
+                                        <button type="button" onclick="addIntroParagraph(false)" class="text-xs bg-stone-100 hover:bg-stone-200 text-stone-800 font-medium px-3 py-1.5 rounded-lg transition">
+                                            + Ajouter un paragraphe
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="intro-paragraphs-list" class="space-y-2.5">
+                                    <!-- Paragraphes générés ici -->
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 2 : TABLEAU RÉCAPITULATIF -->
+                    <section id="sec-table" class="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-visible">
+                        <div class="bg-stone-50 rounded-t-2xl px-6 py-4 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="font-bold text-stone-800 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
+                                    2. Tableau récapitulatif des variantes
+                                </h2>
+                                <p class="text-xs text-stone-500 mt-0.5">Modifiez directement les textes dans les cases. Les fusions de lignes (rowspan) sont gérées automatiquement.</p>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <!-- GESTIONNAIRE DE VISIBILITÉ DES COLONNES -->
+                            <div id="table-cols-panel" class="hidden mb-3 rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-xs font-bold text-stone-800">Colonnes affichées pour ce modèle</div>
+                                        <div class="text-[11px] text-stone-500">Les colonnes masquées restent conservées dans le fichier mais n'apparaissent ni dans le tableau ni dans la fiche exportée.</div>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <button type="button" onclick="hideEmptyTableColumns()" title="Masque automatiquement les colonnes dont toutes les cases sont vides" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">
+                                            Masquer les colonnes vides
+                                        </button>
+                                        <button type="button" onclick="showAllTableColumns()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-100 border border-stone-300 text-stone-700 text-xs font-semibold transition">
+                                            Tout afficher
+                                        </button>
+                                        <button type="button" onclick="toggleColsVisibilityPanel(false)" class="px-2.5 py-1.5 rounded-lg text-stone-500 hover:bg-stone-200 text-xs font-medium transition">
+                                            Fermer
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="table-cols-checklist" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+
+                            <!-- BARRE D'OUTILS COMPACTE DU TABLEAU (COLONNES + TRI + INSERTION, À GAUCHE) -->
+                            <div id="insert-row-top" class="mb-2.5 flex justify-start">
+                                <div class="inline-flex flex-wrap items-center gap-1.5 bg-white border border-stone-300 rounded-xl p-1 shadow-sm">
+                                    <button type="button" id="btn-toggle-cols-panel" onclick="toggleColsVisibilityPanel()" title="Afficher ou masquer les colonnes qui ne servent pas pour ce modèle" class="bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-semibold px-2 py-1 rounded-lg transition flex items-center gap-1 whitespace-nowrap">
+                                        <svg class="w-3 h-3 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                        Colonnes (<span id="cols-visible-count">0/0</span>)
+                                    </button>
+                                    <button type="button" onclick="sortTableRowsByRefId()" title="Remettre toutes les lignes du tableau par ordre croissant de Réf. ID" class="bg-white hover:bg-amber-50 text-amber-800 border border-amber-500/80 text-[11px] font-semibold px-2 py-1 rounded-lg transition flex items-center gap-1 whitespace-nowrap">
+                                        <span>⇅</span> Trier par Réf. ID croissant
+                                    </button>
+                                    <span class="hidden sm:inline-block w-px h-4 bg-stone-200 mx-0.5" aria-hidden="true"></span>
+                                    <div class="inline-flex items-center gap-1">
+                                        <button type="button" onclick="moveInsertPosition(-1)"
+                                                title="Positionner plus haut"
+                                                class="insert-pos-btn-left w-6 h-6 rounded-md bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 font-bold text-[10px] transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed">
+                                            ▲
+                                        </button>
+                                        <span class="px-1.5 text-[11px] text-stone-600 font-medium whitespace-nowrap">
+                                            Insérer à la position
+                                            <span id="insert-position-display" class="inline-block min-w-[2.2em] text-center font-bold text-amber-800 bg-amber-100 rounded px-1 py-0.5 ml-0.5">0</span>
+                                            <span class="text-stone-400">sur <span id="insert-position-total">0</span></span>
+                                        </span>
+                                        <button type="button" onclick="moveInsertPosition(1)"
+                                                title="Positionner plus bas"
+                                                class="insert-pos-btn-right w-6 h-6 rounded-md bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 font-bold text-[10px] transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed">
+                                            ▼
+                                        </button>
+                                        <button type="button" onclick="rowClipboard ? pasteTableRowAtPosition() : confirmInsertAtPosition()"
+                                                class="ml-0.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold text-[11px] px-2.5 py-1 rounded-md shadow-xs transition flex items-center gap-1 whitespace-nowrap">
+                                            <span class="text-[9px]">▶</span> <span id="insert-action-label">Insérer</span>
+                                        </button>
+                                    </div>
+                                    <div id="table-hidden-cols-strip" class="hidden inline-flex flex-wrap items-center gap-1 pl-2 ml-0.5 border-l border-stone-200 text-[11px]"></div>
+                                </div>
+                            </div>
+
+                            <div id="table-scroll-wrap" class="relative">
+                                <div id="table-insert-indicator" class="hidden" aria-hidden="false">
+                                    <button type="button" id="table-insert-ring"
+                                            title="Glisser avec la souris ou le pavé tactile pour déplacer la position d'insertion"
+                                            aria-label="Anneau de position d'insertion de ligne (glisser vers le haut ou le bas)"></button>
+                                    <div id="table-insert-line"></div>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table id="table-editor" class="w-full text-xs border-collapse">
+                                        <thead id="table-editor-head"></thead>
+                                        <tbody id="table-editor-body" class="divide-y divide-stone-200">
+                                            <!-- Lignes du tableau générées ici -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 3 : SECTIONS CHRONOLOGIQUES & GALERIES PHOTOS -->
+                    <section id="sec-chrono" class="space-y-4">
+                        <div class="bg-white rounded-2xl shadow-sm border border-stone-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="font-bold text-stone-800 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
+                                    3. Sections Chronologiques, Variantes & Photos
+                                </h2>
+                                <p class="text-xs text-stone-500 mt-0.5">Gérez chaque type de boîte (BAOT-IV, V, VI...) et les galeries photos de chaque référence.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="openSectionFormattingControl()" title="Contrôle et uniformise la mise en forme et les CSS des sections selon MODELE_ETUDE_VIERGE.html" class="bg-white hover:bg-amber-50 text-amber-800 border border-amber-600 text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+                                    ✨ Mise en forme modèle
+                                </button>
+                                <button type="button" onclick="autoChapters()" title="Crée un chapitre pour chaque Réf. ID du tableau qui n'en a pas encore, et relie le tableau aux chapitres" class="bg-white hover:bg-amber-50 text-amber-800 border border-amber-600 text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+                                    🔗 Chapitres auto (par Réf. ID)
+                                </button>
+                                <button type="button" onclick="refreshAllVariantRecaps()" title="Met à jour le champ récapitulatif de chaque variante à partir des cellules renseignées du tableau" class="bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+                                    ↻ Récap variantes
+                                </button>
+                                <button type="button" onclick="addChronoSection()" class="bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+                                    + Nouvelle Section
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="chrono-sections-list" class="space-y-6">
+                            <!-- Sections chronologiques générées ici -->
+                        </div>
+                    </section>
+
+                    <!-- SECTION 4 : PIED DE PAGE -->
+                    <section id="sec-footer" class="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
+                        <div class="bg-stone-50 px-6 py-4 border-b border-stone-200">
+                            <h2 class="font-bold text-stone-800 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
+                                4. Pied de page & Date de mise à jour
+                            </h2>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Nom du forum / lien</label>
+                                    <input type="text" id="inp-forum-name" placeholder="Ex: Le Gourbi Solido" oninput="state.footerForumName = this.value" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">URL du sujet sur le forum</label>
+                                    <input type="text" id="inp-forum-url" placeholder="https://..." oninput="state.footerForumUrl = this.value" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Mention de mise à jour (en bas à droite)</label>
+                                <input type="text" id="inp-footer-date" placeholder="Ex: (mise à jour le 11/11/2026)" oninput="state.footerDate = this.value" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm">
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+            </main>
+        </div>
+
+        <!-- VUE 2 : APERÇU RÉEL (IFRAME) -->
+        <div id="view-preview" class="hidden flex-1 bg-stone-300 p-2 sm:p-4">
+            <iframe id="preview-iframe" class="w-full h-full bg-white rounded-2xl shadow-xl border border-stone-300"></iframe>
+        </div>
+
+    </div>
+
+    <!-- MODALE D'AJOUT MULTIPLE DE PHOTOS -->
+    <div id="modal-add-photos" class="hidden fixed inset-0 bg-stone-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden animate-slide-up border border-stone-200">
+            <div class="bg-stone-50 px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+                <h3 class="font-bold text-stone-800 text-base">Ajouter des photos à la galerie</h3>
+                <button onclick="closePhotoModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Légende commune (affichée dans le diaporama)</label>
+                    <input type="text" id="modal-photo-caption" placeholder="Ex: 46 - 46-01A - Rolls-Royce Phantom III 1939" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">
+                        Collez vos liens d'images (une URL par ligne)
+                    </label>
+                    <p class="text-xs text-stone-500 mb-2">Exemple : liens directs Postimg (<code>https://i.postimg.cc/...jpg</code>). Vous pouvez coller 10 liens d'un coup !</p>
+                    <textarea id="modal-photo-urls" rows="6" placeholder="https://i.postimg.cc/exemple1.jpg&#10;https://i.postimg.cc/exemple2.jpg&#10;https://i.postimg.cc/exemple3.jpg" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-xs font-mono focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+                </div>
+            </div>
+            <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex justify-end gap-2">
+                <button onclick="closePhotoModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200 transition">Annuler</button>
+                <button onclick="confirmAddPhotos()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow transition">Ajouter ces photos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE D'EXPORTATION -->
+    <div id="modal-export" class="hidden fixed inset-0 bg-stone-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-slide-up border border-stone-200">
+            <div class="bg-stone-50 px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+                <h3 class="font-bold text-stone-800 text-base">Enregistrer la fiche HTML</h3>
+                <button onclick="closeExportModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Nom du fichier</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="modal-export-filename" placeholder="ex: 46_rolls-royce" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                        <span class="text-sm font-semibold text-stone-500">.html</span>
+                    </div>
+                </div>
+                <p class="text-xs text-stone-500 italic">Le bouton ci-dessous ouvrira la fenêtre native de votre système pour choisir le répertoire de destination.</p>
+            </div>
+            <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex justify-end gap-2">
+                <button onclick="closeExportModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200 transition">Annuler</button>
+                <button onclick="confirmExport()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Enregistrer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE SAUVEGARDE GITHUB -->
+    <div id="modal-github" class="hidden fixed inset-0 bg-stone-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-slide-up border border-stone-200">
+            <div class="bg-stone-50 px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+                <h3 class="font-bold text-stone-800 text-base flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path></svg>
+                    Sauvegarder sur GitHub
+                </h3>
+                <button onclick="closeGithubModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Nom du fichier</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="modal-github-filename" placeholder="ex: 46_rolls-royce" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                        <span class="text-sm font-semibold text-stone-500">.html</span>
+                    </div>
+                </div>
+                <div id="modal-github-token-wrap" class="hidden">
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Jeton d'accès GitHub (PAT)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="password" id="modal-github-token" autocomplete="off" placeholder="github_pat_… ou ghp_…" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                        <button type="button" onclick="testGithubToken()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-stone-300 text-stone-700 hover:bg-stone-100 transition whitespace-nowrap">Tester le jeton</button>
+                    </div>
+                    <p class="text-xs text-stone-500 mt-1">Jeton fine-grained limité au dépôt <code>etudes</code> (permission « Contenu » : lecture et écriture). Il est mémorisé uniquement dans ce navigateur, <strong>pour cette adresse</strong> : le fichier ouvert en local et la version en ligne ne partagent pas leur jeton.</p>
+                </div>
+                <p id="modal-github-token-known" class="hidden text-xs text-stone-500">🔑 Jeton mémorisé dans ce navigateur. <button type="button" onclick="resetGithubToken()" class="underline text-amber-700 hover:text-amber-600">Changer de jeton</button></p>
+                <p id="modal-github-info" class="hidden text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></p>
+                <p id="modal-github-error" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+                <p class="text-xs text-stone-500 italic">Le fichier est enregistré directement dans le dépôt <code>gourbi-solido/etudes</code> (branche <code>main</code>). Si un fichier du même nom existe, il est mis à jour.</p>
+            </div>
+            <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex justify-end gap-2">
+                <button onclick="closeGithubModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200 transition">Annuler</button>
+                <button onclick="confirmGithubSave()" id="btn-github-submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-stone-800 hover:bg-stone-700 text-white shadow transition flex items-center gap-2">
+                    Envoyer sur GitHub
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE D'OUVERTURE DE FICHIER GITHUB (https://gourbi-solido.github.io/etudes/) -->
+    <div id="modal-github-open" class="hidden fixed inset-0 bg-stone-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden animate-slide-up border border-stone-200">
+            <div class="bg-stone-50 px-6 py-4 border-b border-stone-200 flex items-center justify-between gap-3">
+                <h3 class="font-bold text-stone-800 text-base flex items-center gap-2">
+                    <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path></svg>
+                    Ouvrir un fichier GitHub
+                </h3>
+                <button type="button" onclick="closeGithubOpenModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs">
+                    <div class="min-w-0">
+                        <span class="text-stone-500">Chemin : </span>
+                        <span class="font-mono text-stone-700 break-all">https://gourbi-solido.github.io/etudes/</span>
+                    </div>
+                    <a href="https://gourbi-solido.github.io/etudes/" target="_blank" rel="noopener noreferrer" class="shrink-0 font-semibold text-amber-700 hover:text-amber-600 underline whitespace-nowrap">Voir en ligne ↗</a>
+                </div>
+                <div>
+                    <label for="modal-github-open-filename" class="block text-xs font-semibold text-stone-600 uppercase mb-1">Nom ou URL du fichier .html</label>
+                    <input type="text" id="modal-github-open-filename" placeholder="ex: 46_rolls-royce.html ou URL complète" oninput="renderGithubOpenFilesList()" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label for="modal-github-open-filter" class="block text-xs font-semibold text-stone-600 uppercase">Fiches disponibles sur GitHub</label>
+                        <button type="button" onclick="refreshGithubFilesList(true)" class="text-xs font-semibold text-amber-700 hover:text-amber-600 underline">Actualiser la liste</button>
+                    </div>
+                    <input type="text" id="modal-github-open-filter" placeholder="Filtrer la liste…" oninput="renderGithubOpenFilesList()" class="w-full px-3 py-1.5 mb-2 rounded-xl border border-stone-200 text-xs focus:ring-2 focus:ring-amber-500 outline-none bg-stone-50">
+                    <div id="modal-github-open-list" class="max-h-52 overflow-y-auto rounded-xl border border-stone-200 divide-y divide-stone-100 bg-white">
+                        <div class="px-3 py-4 text-center text-xs text-stone-500">Chargement…</div>
+                    </div>
+                </div>
+                <div id="modal-github-open-token-wrap" class="hidden">
+                    <label for="modal-github-open-token" class="block text-xs font-semibold text-stone-600 uppercase mb-1">Jeton d'accès GitHub (si dépôt privé)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="password" id="modal-github-open-token" autocomplete="off" placeholder="github_pat_… ou ghp_…" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                        <button type="button" onclick="applyGithubOpenTokenAndRefresh()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-stone-300 text-stone-700 hover:bg-stone-100 transition whitespace-nowrap">Appliquer</button>
+                    </div>
+                </div>
+                <p id="modal-github-open-info" class="hidden text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></p>
+                <p id="modal-github-open-error" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+            </div>
+            <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex justify-end gap-2">
+                <button type="button" onclick="closeGithubOpenModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200 transition">Annuler</button>
+                <button type="button" onclick="confirmGithubOpen()" id="btn-github-open-submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow transition flex items-center gap-2">
+                    Ouvrir la fiche
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CONFIRMATION (modifications non sauvegardées) -->
+    <div id="modal-confirm" class="hidden fixed inset-0 bg-stone-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div id="modal-confirm-card" class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-slide-up border border-stone-200">
+            <div class="bg-stone-50 px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+                <h3 class="font-bold text-stone-800 text-base flex items-center gap-2">
+                    <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"></path></svg>
+                    <span id="modal-confirm-title">Modifications non sauvegardées</span>
+                </h3>
+                <button onclick="resolveConfirm(false)" class="text-stone-400 hover:text-stone-700 text-xl font-bold leading-none">&times;</button>
+            </div>
+            <div class="p-6 max-h-[75vh] overflow-y-auto">
+                <p id="modal-confirm-msg" class="text-sm text-stone-700 leading-relaxed"></p>
+                <div id="modal-confirm-custom" class="hidden mt-4 space-y-2.5"></div>
+            </div>
+            <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex justify-end gap-2">
+                <button id="modal-confirm-cancel" onclick="resolveConfirm(false)" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200 transition">Annuler</button>
+                <button id="modal-confirm-ok" onclick="resolveConfirm(true)" class="px-5 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow transition">Continuer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE STANDARDISATION DU TABLEAU (par rapport à MODELE_ETUDE_VIERGE.html) -->
+    <div id="modal-standardize" class="hidden fixed inset-0 bg-stone-900/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-slide-up border border-stone-200">
+            <div class="bg-stone-900 text-stone-100 px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-base text-amber-50 truncate">Standardisation du tableau selon MODELE_ETUDE_VIERGE.html</h3>
+                        <p id="std-modal-subtitle" class="text-xs text-stone-400 truncate">Analyse du fichier chargé</p>
+                    </div>
+                </div>
+                <button type="button" onclick="cancelStandardizeModal()" class="text-stone-400 hover:text-white text-xl font-bold leading-none px-1" title="Annuler la standardisation">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 flex-1">
+                <!-- Vérification dédiée des 7 colonnes de construction du Réf. ID -->
+                <div id="std-refid-check" class="rounded-xl border border-stone-200 bg-stone-50 p-4 space-y-2 text-xs text-stone-800"></div>
+
+                <!-- Résumé des différences -->
+                <div id="std-diff-summary" class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2 text-xs text-stone-800"></div>
+
+                <!-- Alerte spécifique GOURBIGEST si colonnes Réf. ID / FABRICANT / SÉRIE manquantes -->
+                <div id="std-gourbigest-alert" class="hidden rounded-xl border-2 border-red-300 bg-red-50 p-3.5 text-xs text-red-900 flex items-start gap-2.5">
+                    <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"></path></svg>
+                    <div class="space-y-1">
+                        <p class="font-bold text-red-900">Impact critique sur la construction du Réf. ID et GOURBIGEST</p>
+                        <p id="std-gourbigest-alert-text" class="leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- Pré-remplissage rapide FABRICANT / SÉRIE & options -->
+                <div class="rounded-xl border border-stone-200 bg-stone-50 p-3.5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-stone-700 uppercase tracking-wide">Compléments Réf. ID &amp; options de migration</span>
+                        <button type="button" onclick="resetStandardizeMappings()" class="text-xs font-semibold text-amber-700 hover:text-amber-600 underline">Réinitialiser le mapping automatique</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="std-default-fab" class="block text-[11px] font-semibold text-stone-600 mb-1">Code FABRICANT à appliquer (optionnel, ex. SOL)</label>
+                            <input type="text" id="std-default-fab" maxlength="12" placeholder="Ex : SOL (3 caractères)" class="w-full px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-mono uppercase focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="std-default-serie" class="block text-[11px] font-semibold text-stone-600 mb-1">Code SÉRIE à appliquer (optionnel, ex. 100 ou SOLIDO10)</label>
+                            <input type="text" id="std-default-serie" maxlength="20" placeholder="Ex : 100 ou SOLIDO10 (8 car. max)" class="w-full px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-mono uppercase focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3 text-xs text-stone-700">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="std-extract-segments" checked class="rounded border-stone-300 text-amber-600 focus:ring-amber-500">
+                            <span>Extraire automatiquement <strong>ID</strong>, <strong>Rang</strong> et <strong>Sous rang</strong> depuis « Réf. ID » existant</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="std-hide-new-empty" class="rounded border-stone-300 text-amber-600 focus:ring-amber-500">
+                            <span>Masquer les colonnes techniques vides ajoutées</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Tableau de correspondance des 29 colonnes -->
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h4 class="text-xs font-bold text-stone-700 uppercase tracking-wide">Correspondance des 29 colonnes du modèle standard</h4>
+                        <span id="std-unmapped-summary" class="text-[11px] text-stone-500"></span>
+                    </div>
+                    <div class="border border-stone-200 rounded-xl overflow-hidden">
+                        <div class="max-h-[34vh] overflow-y-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-stone-100 text-stone-600 sticky top-0 z-10 border-b border-stone-200">
+                                    <tr>
+                                        <th class="px-3 py-2 w-10 text-center">#</th>
+                                        <th class="px-3 py-2">Colonne standard (MODELE_ETUDE_VIERGE.html)</th>
+                                        <th class="px-3 py-2">État actuel</th>
+                                        <th class="px-3 py-2">Colonne du fichier ouvert à associer</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="std-mapping-tbody" class="divide-y divide-stone-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="std-unmapped-warning" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"></div>
+            </div>
+
+            <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <p class="text-[11px] text-stone-500">Vous pouvez annuler pour travailler sur le tableau tel quel ; un rappel s'affichera à la sauvegarde.</p>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="cancelStandardizeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-700 border border-stone-300 bg-white hover:bg-stone-100 transition">
+                        Annuler la standardisation
+                    </button>
+                    <button type="button" onclick="confirmStandardizeModal()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow transition">
+                        Standardiser selon MODELE_ETUDE_VIERGE.html
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE MISE EN FORME DES SECTIONS (par rapport à MODELE_ETUDE_VIERGE.html) -->
+    <div id="modal-standardize-sections" class="hidden fixed inset-0 bg-stone-900/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-slide-up border border-stone-200">
+            <div class="bg-stone-900 text-stone-100 px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-base text-amber-50 truncate">Mise en forme des sections selon MODELE_ETUDE_VIERGE.html</h3>
+                        <p id="stdsec-modal-subtitle" class="text-xs text-stone-400 truncate">Contrôle de l'uniformisation des fiches</p>
+                    </div>
+                </div>
+                <button type="button" onclick="cancelStandardizeSectionsModal()" class="text-stone-400 hover:text-white text-xl font-bold leading-none px-1" title="Annuler la mise en forme">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 flex-1">
+                <div id="stdsec-summary" class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-stone-800 space-y-1.5"></div>
+                <div id="stdsec-diff-list" class="rounded-xl border border-stone-200 bg-stone-50 p-3.5 text-xs text-stone-800 space-y-1.5 max-h-56 overflow-y-auto"></div>
+
+                <div class="rounded-xl border border-stone-200 bg-white p-4 space-y-2.5 text-xs text-stone-700">
+                    <p class="font-bold text-stone-800">Uniformisations à appliquer :</p>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" id="stdsec-opt-css" checked class="mt-0.5 rounded border-stone-300 text-amber-600 focus:ring-amber-500">
+                        <span>Appliquer la feuille de style <strong>CSS</strong> et le script diaporama de <code>MODELE_ETUDE_VIERGE.html</code> (<code>.chrono-section</code>, <code>.date-badge</code>, <code>.box-card</code>, <code>.variant-block</code>, <code>.variant-recap</code>…).</span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" id="stdsec-opt-structure" checked class="mt-0.5 rounded border-stone-300 text-amber-600 focus:ring-amber-500">
+                        <span>Uniformiser la structure HTML des sections (en-têtes <code>Réf. X : Boîte</code>, badges de dates <code>DATE COND</code> / <code>DATE PROD</code>, sous-boîtes et conversion des sections annexes en blocs simples propres).</span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" id="stdsec-opt-ids-links" checked class="mt-0.5 rounded border-stone-300 text-amber-600 focus:ring-amber-500">
+                        <span>Normaliser les identifiants <code>#chap-…</code>, les en-têtes <code>Réf. ID : X-Y(x)</code> et relier les clics depuis la colonne <strong>Réf. ID</strong> du tableau.</span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" id="stdsec-opt-recap" checked class="mt-0.5 rounded border-stone-300 text-amber-600 focus:ring-amber-500">
+                        <span>Mettre en forme les encadrés jaunes récapitulatifs (<code>.variant-recap</code>) à partir des colonnes renseignées du tableau.</span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" id="stdsec-opt-sort" checked class="mt-0.5 rounded border-stone-300 text-amber-600 focus:ring-amber-500">
+                        <span>Trier les sections et leurs variantes par ordre logique et alphabétique de <code>Réf. ID</code>.</span>
+                    </label>
+                </div>
+
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900">
+                    <strong>Préservation garantie :</strong> toutes vos photos, URL d'images, légendes diaporama, descriptions, sous-galeries et sections annexes (détails de production, catalogues…) sont intégralement conservés.
+                </div>
+            </div>
+
+            <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span class="text-xs text-stone-500">Vous pouvez annuler pour éditer la fiche telle quelle.</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="cancelStandardizeSectionsModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200 transition">Annuler (conserver tel quel)</button>
+                    <button type="button" onclick="confirmStandardizeSectionsModal()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow transition">
+                        Uniformiser selon MODELE_ETUDE_VIERGE.html
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE RAPPEL DE CONFORMITÉ AVANT SAUVEGARDE / GITHUB / TÉLÉCHARGEMENT -->
+    <div id="modal-conformity-warn" class="hidden fixed inset-0 bg-stone-900/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden animate-slide-up border border-stone-200">
+            <div class="bg-amber-50 px-6 py-4 border-b border-amber-200 flex items-center justify-between gap-3">
+                <h3 class="font-bold text-stone-900 text-base flex items-center gap-2">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"></path></svg>
+                    <span id="cw-title">Fiche non conforme à MODELE_ETUDE_VIERGE.html</span>
+                </h3>
+                <button type="button" onclick="resolveConformityWarn('cancel')" class="text-stone-400 hover:text-stone-700 text-xl font-bold leading-none">&times;</button>
+            </div>
+            <div class="p-6 max-h-[70vh] overflow-y-auto space-y-3.5 text-sm text-stone-700">
+                <p id="cw-intro" class="text-xs sm:text-sm text-stone-700 leading-relaxed"></p>
+                <div id="cw-refid-check" class="rounded-xl border border-stone-200 bg-white p-3.5 space-y-2 text-xs text-stone-800"></div>
+                <div id="cw-diff-list" class="rounded-xl border border-stone-200 bg-stone-50 p-3.5 space-y-1.5 text-xs text-stone-800"></div>
+                <div id="cw-sec-diff-list" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-1.5 text-xs text-stone-800"></div>
+                <div id="cw-gourbigest-box" class="hidden rounded-xl border-2 border-red-300 bg-red-50 p-3.5 text-xs text-red-900 leading-relaxed"></div>
+            </div>
+            <div class="bg-stone-50 px-6 py-3.5 border-t border-stone-200 flex flex-wrap justify-end gap-2">
+                <button type="button" onclick="resolveConformityWarn('cancel')" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200 transition">Annuler</button>
+                <button type="button" id="cw-btn-std-table" onclick="resolveConformityWarn('standardize-table')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow transition">Standardiser le tableau</button>
+                <button type="button" id="cw-btn-std-sections" onclick="resolveConformityWarn('standardize-sections')" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow transition">Uniformiser les sections</button>
+                <button type="button" id="cw-btn-std-both" onclick="resolveConformityWarn('standardize-both')" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-amber-700 hover:bg-amber-600 text-white shadow transition">Tout uniformiser</button>
+                <button type="button" id="cw-btn-proceed" onclick="resolveConformityWarn('proceed')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-stone-800 hover:bg-stone-700 text-white shadow transition">Continuer quand même</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 bg-stone-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium z-50 flex items-center gap-2.5 border border-stone-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span id="toast-msg">Action effectuée</span>
+    </div>
+
+
+    <script src="js/00-templates-loader.js"></script>
+    <script src="js/01-state-history.js"></script>
+    <script src="js/02-chapters-legends.js"></script>
+    <script src="js/03-diff-serializer.js"></script>
+    <script src="js/04-html-parser.js"></script>
+    <script src="js/05-ui-renderers.js"></script>
+    <script src="js/06-html-generator.js"></script>
+    <script src="js/07-conformity.js"></script>
+    <script src="js/08-github-sync.js"></script>
+</body>
+</html>
