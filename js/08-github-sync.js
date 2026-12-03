@@ -576,4 +576,3 @@ function escapeAttr(str) {
 }
 
 // La synchronisation temps réel (Sous-boîte, DATE COND, Réf.-ID(x), DATE PROD) est gérée par syncTableToSections.
-    </script>
